@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Obtener ubicación (Móvil)</title>
+  <style>
+    body { font-family: system-ui, Arial; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; background:#f7f7f7; }
+    .card { text-align:center; padding:24px; background:white; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.08); max-width:420px; width:90% }
+    button { background:#4285f4; color:#fff; border:0; padding:12px 18px; border-radius:8px; font-size:16px; cursor:pointer }
+    p { margin:12px 0 0; color:#444 }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Enviar ubicación</h2>
+    <p>Pulsa el botón para compartir tu ubicación y abrir el formulario.</p>
+    <button id="go">Enviar mi ubicación</button>
+    <p id="msg"></p>
+  </div>
+
+<script>
+const btn = document.getElementById('go');
+const msg = document.getElementById('msg');
+
+// --- CONFIGURA ESTO con tu Form ID y tu entry (ya las tengo) ---
+const FORM_ID = "1FAIpQLSeJJJmLW9vzTN43p8_9xjdfgsg4zdMXiofSQOdcXFG62a5eaA";
+const ENTRY = "entry.1213385946";
+// ----------------------------------------------------------------
+
+function show(text){ msg.textContent = text; }
+
+function openInBrowser(finalURL){
+  // Intent: intent URL puede forzar Chrome en Android (opcional, puede fallar en algunos dispositivos).
+  // Normalmente window.open(..., '_blank') funciona mejor que cambiar a la app.
+  try {
+    // 1) Intenta abrir en nueva pestaña (esto suele forzar navegador)
+    window.open(finalURL + "&chrome=1&gxids=7628", "_blank");
+  } catch(e) {
+    // 2) Fallback: cambiar location
+    window.location.href = finalURL + "&chrome=1&gxids=7628";
+  }
+}
+
+btn.addEventListener('click', () => {
+  if (!navigator.geolocation) {
+    show("Geolocalización no disponible en este dispositivo.");
+    return;
+  }
+  show("Solicitando permiso de ubicación...");
+  navigator.geolocation.getCurrentPosition(function(pos){
+    const lat = pos.coords.latitude;
+    const lon = pos.coords.longitude;
+
+    // Construir URL prefilling (usar /viewform y usp=pp_url)
+    const base = `https://docs.google.com/forms/d/e/${FORM_ID}/viewform`;
+    const params = `?usp=pp_url&${ENTRY}=${encodeURIComponent(lat + "," + lon)}`;
+
+    const finalURL = base + params;
+
+    show("Redirigiendo al formulario...");
+    // Abrir en navegador (ventana nueva)
+    openInBrowser(finalURL);
+
+  }, function(err){
+    if (err.code === 1) show("Permiso denegado. Activa la ubicación y vuelve a intentar.");
+    else if (err.code === 3) show("Tiempo de espera agotado. Intenta de nuevo.");
+    else show("No se pudo obtener la ubicación. Asegúrate de activar el GPS.");
+  }, { enableHighAccuracy:true, timeout:12000, maximumAge:0 });
+});
+</script>
+</body>
+</html>
